@@ -8,7 +8,7 @@ knitr:
     eval: false
 ---
 
-## 
+This code refers to the article entitled Genetic structure and spatiotemporal dynamics of Pyricularia oryzae Triticum in Minas Gerais, Brazil, and the analyses presented are testing only one group defined in the chunk titled Creating groups. To test another group, simply define it in that chunk
 
 ```{r}
 library(poppr)
@@ -51,7 +51,7 @@ sequencias_isolados <- usflu.dna2[isolados_selecionados, ]
 genind_obj <- DNAbin2genind(sequencias_isolados)
 indNames(genind_obj)
 genotype_curve(genind_obj, sample = 1000, quiet = TRUE)
-write.FASTA(sequencias_isolados, file = "sequencias_isolados.fasta")
+#write.FASTA(sequencias_isolados, file = "sequencias_isolados.fasta")
 
 ```
 
@@ -71,6 +71,8 @@ e.g., part of the plant collected and region
 ```{r}
 library(gsheet)
 library(tidyverse)
+library(writexl)
+
 planilha = gsheet2tbl("https://docs.google.com/spreadsheets/d/1ODlSfSmN2JBcFj46wSC13S8c-pUlaanqQToEOVtO21M/edit?gid=949274306#gid=949274306") 
 colnames(planilha) 
 isolados_ufv_planilha <- planilha %>% 
@@ -81,7 +83,7 @@ isolados_ufv_planilha %>%
 
 isolados_ufv_planilha %>% 
   count(plant_tissue) 
-library(writexl)
+
 centrosul = isolados_ufv_planilha %>% 
   dplyr::filter(region == "CentroSul")
 write_xlsx(centrosul, path = "dados_cs.xlsx")
@@ -108,25 +110,24 @@ library(ggrepel)
 library(RColorBrewer)
 library(cowplot)
 library(ggspatial)
+library(RColorBrewer)
 
 BRA <- ne_states(country = "Brazil", returnclass = "sf")
 MG <- BRA %>% filter(name == "Minas Gerais")
 
 dados_combinados <- bind_rows(
   centrosul %>% mutate(region = "CentroSul"),
-  tm %>% mutate(region = "Triângulo Mineiro")
-)
-cores_estados <- c(
-   "Minas Gerais" = "#65350f")
-dados_combinados_contagem <- isolados_ufv_planilha %>%
-  group_by(lon, lat, region, city) %>%
-  summarise(n_isolados = n())
+  tm %>% mutate(region = "Triângulo Mineiro"))
+
+cores_estados <- c("Minas Gerais" = "#65350f")
+    dados_combinados_contagem <- isolados_ufv_planilha %>%
+    group_by(lon, lat, region, city) %>%
+    summarise(n_isolados = n())
 
 dados_sf <- st_as_sf(isolados_ufv_planilha, coords = c("lon", "lat"), crs = 4326)
 dados_combinados$code = as.numeric(dados_combinados$code)
 dados_combinados_contagem$lat = as.numeric(dados_combinados_contagem$lat)
 dados_combinados_contagem$lon = as.numeric(dados_combinados_contagem$lon)
-library(RColorBrewer)
 
 cores_personalizadas <- brewer.pal(n = length(unique(dados_combinados_contagem$region)), name = "Set1")
 
@@ -135,8 +136,7 @@ cores_personalizadas <- brewer.pal(n = length(unique(dados_combinados_contagem$r
 
 cores_personalizadas <- c(
   "CentroSul" = "#305CDE",       
-  "Triângulo Mineiro" = "#ff4b33" 
-)
+  "Triângulo Mineiro" = "#ff4b33")
 
 mapa_mg <- ggplot(MG) +
   geom_sf(aes(fill = name), alpha = 0.6) +
@@ -150,11 +150,9 @@ mapa_mg <- ggplot(MG) +
                   size = 3,
                   max.overlaps = Inf,
                   segment.color = "grey50") +
-  scale_color_manual(
-    values = cores_personalizadas,
+  scale_color_manual(values = cores_personalizadas,
     labels = c("CentroSul" = "South-Central", 
-               "Triângulo Mineiro" = "Triângulo Mineiro")
-  ) +
+               "Triângulo Mineiro" = "Triângulo Mineiro")) +
   theme_light() +
   ylim(-23, -14.5) +
   xlim(-53, -40) +
@@ -179,13 +177,13 @@ mapa_final <- ggdraw() +
 
 mapa_final
 
-ggsave("mapa_mg.png", plot = mapa_final, width = 8, height = 6, dpi = 1000)
+#ggsave("mapa_mg.png", plot = mapa_final, width = 8, height = 6, dpi = 1000)
 
 ```
 
 #PCA
 
-Criando glight objeto
+Creating the glight object
 
 ```{r}
 library(adegenet)
@@ -208,18 +206,18 @@ indices_final <- isolados_ufv_idx[ufv_triticum_idx]
 excecoes <- c("UFVPY183_Eleusine", "UFVPY578_Rhynchelytrum")
 indices_excecoes <- which(isolado_nomes %in% excecoes)
 
-# Combinar os índices (Triticum + exceções)
+# Combine the indices (Triticum + exceptions)
 indices_final <- c(indices_final, indices_excecoes)
 
-# Criar objeto filtrado
+
 genlight_filtrado <- obj[indices_final, ]
 
-# Extrair só o prefixo dos nomes antes do "_"
+# Extract only the prefix of the names before the "_".
 isolados_ufv_parte1 <- sub("_.*", "", indNames(genlight_filtrado))
 
 ```
 
-#CRIando grupos
+#Creating groups Here put region when test region and tissue when test region
 
 ```{r}
 grupos <- isolados_ufv_planilha %>%
@@ -228,7 +226,7 @@ pop(genlight_filtrado) <- grupos
 table(pop(genlight_filtrado))
 ```
 
-#escolhendo npca e ncluster
+#Choosing nPCAs and nClusters
 
 ```{r}
 
@@ -271,8 +269,7 @@ levels(dapc1$grp) <- paste("Cluster", 1:length(levels(dapc1$grp)))
 
 png("dapc_scatter_region.png", width = 2000, height = 2000, res = 300)  # 300 dpi para publicação
 scatter(dapc1,
-
-                ratio.pca = 0.3,        
+        ratio.pca = 0.3,        
         bg = "white",           
         legend = TRUE,         
         pch = 20,              
@@ -290,8 +287,7 @@ scatter(dapc1,
         yax = 2,               
         ell = TRUE,             
         ell.alpha = 0.2,       
-        ell.stroke = 2
-)
+        ell.stroke = 2)
 dev.off()
 
 grupos_atribuídos <- dapc1$grp
@@ -304,26 +300,16 @@ tb_grupos <- data.frame(
 # Limpar o sufixo "_Triticum" se necessário
 tb_grupos$isolado <- gsub("_Triticum", "", tb_grupos$isolado)
 
-#Aqui eu estou juntado ocm informacao da tabela samples
-tabela_extra = gsheet2tbl("https://docs.google.com/spreadsheets/d/1ODlSfSmN2JBcFj46wSC13S8c-pUlaanqQToEOVtO21M/edit?gid=1230023830#gid=1230023830")
-
-meta_completa <- isolados_ufv_planilha %>%
-  select(number, region, city, plant_tissue, cultivar, phylogenetic_group) %>%
-  left_join(tabela_extra %>% select(number, Plant_portion),
-            by = "number")
-tb_grupos_completo <- tb_grupos %>%
-  left_join(meta_completa, by = c("isolado" = "number"))
-
 
 tb_grupos_completo <- left_join(
   tb_grupos,
   isolados_ufv_planilha %>% 
-    select(number, region, city, plant_tissue, cultivar, phylogenetic_group), 
-  by = c("isolado" = "number"))
+    select(number, region, city, plant_tissue, cultivar, phylogenetic_group), by = c("isolado" = "number"))
 
-library(writexl)
 
-write_xlsx(tb_grupos_completo, "pcs_region.xlsx")
+#library(writexl)
+
+#write_xlsx(tb_grupos_completo, "pcs_region.xlsx")
 
 head(tb_grupos_completo)
 
@@ -391,20 +377,20 @@ library(ape)
 library(RColorBrewer)
 mlg_tab <- mlg_table <- mlg.table(genind_obj, plot = FALSE)
 
-# Número de indivíduos por população
+# Number of individuals per population
 N <- rowSums(mlg_tab)
 
-# Número de genótipos únicos por população
+#Number of unique genotypes per population
 G <- apply(mlg_tab, 1, function(x) sum(x > 0))
 
-# Clonal fraction por população
+#Clonal fraction per population
 CF <- 1 - G / N
 CF
 ```
 
-#Diversidade
+#Diversity
 
-Correcao por clone e tamanho de amostra indicdes de diversidade, indice de associacao
+Correction by clone and sample size, diversity indices, and association index
 
 ```{r}
 
@@ -412,14 +398,14 @@ pop(genind_obj) <- grupos
 genind_clonecorr <- clonecorrect(genind_obj, strata = ~pop, keep = 1)
 diversidade_antes <- poppr(genind_obj)
 diversidade_antes
-#correcao lambda tamanho de amostra
-N      <- diversidade_antes$N      # number of samples
-lambda <- diversidade_antes$lambda # Simpson's index
+#Lambda correction for sample siz
+N      <- diversidade_antes$N      
+lambda <- diversidade_antes$lambda 
 (N/(N - 1)) * lambda  
 
 
 
-#riqueza genotipica (n observado de multilocus) e realmente maior ou foi por conta do tamanho da amostragem
+#Genotypic richness (observed number of multilocus genotypes) – is it truly higher or just due to sample size?
 library("vegan")
 genind_clonecorr.tab <- mlg.table(genind_clonecorr, plot = FALSE)
 min_sample <- min(rowSums(genind_clonecorr.tab))
@@ -438,7 +424,7 @@ library(ggplotify)
 
 ```
 
-#Grafico multilocus
+#Multilocus plot
 
 ```{r}
 #multilocus
@@ -452,30 +438,29 @@ mlg_df_long <- mlg_df_long %>%
   mutate(MLG = gsub("MLG\\.", "", MLG))
 library(tidyverse)
 library(ggthemes)
+
 mlg_df_long <- mlg_df_long %>%
   mutate(População = recode(População,
                             "CentroSul" = "South-Central",
-                            "Triângulo Mineiro" = "Triângulo Mineiro" # mantém o outro valor igual
-                            ))
+                            "Triângulo Mineiro" = "Triângulo Mineiro"))
+
 mlg2 = ggplot(mlg_df_long, aes(x = as.numeric(MLG), y = Contagem, fill = População)) +
   geom_bar(stat = "identity", position = "stack", color = "black") +
   theme_minimal(base_size = 14) +
    scale_fill_manual(values = c( "#DE1738", "#0069c0")) + 
   theme_few()+
-  labs(
-    x = "MLG",
+  labs(x = "MLG",
     y = "Number of individuals",
     fill = "") +
-   theme(
-    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
-    legend.position = c(0.8, 0.8),  # posição dentro do gráfico (x, y)
-    legend.background = element_rect(fill = "white", color = "white") 
-  ) +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
+    legend.position = c(0.8, 0.8),  
+    legend.background = element_rect(fill = "white", color = "white")) +
   scale_y_continuous(breaks = seq(0,30,5))+
     scale_x_continuous(breaks = seq(1,41,1))
+
 library(patchwork)
-(mlg2|mlg1)+ plot_annotation(tag_levels = 'A') 
-ggsave("grafico_mlg.png",width = 14, height = 6, dpi = 300)
+#(mlg2|mlg1)+ plot_annotation(tag_levels = 'A') 
+#ggsave("grafico_mlg.png",width = 14, height = 6, dpi = 300)
 
 
 ```
@@ -486,7 +471,6 @@ ggsave("grafico_mlg.png",width = 14, height = 6, dpi = 300)
 library(adegenet)
 library(poppr)
 
-# Criar a fórmula de AMOVA
 amova_result_perm <- poppr.amova(genind_clonecorr, ~pop(genind_clonecorr), nperm = 999)
 amova_result_perm
 var_comp <- amova_result_perm$componentsofcovariance
@@ -496,14 +480,13 @@ phi <- amova_result_perm$statphi
 
 amova_res <- poppr.amova(genind_clonecorr, ~pop(genind_clonecorr))
 
-# Teste de permutação usando randtest
+
 amova_perm <- randtest(amova_res, nrepet = 999)
 
-# Ver resultados
 amova_perm
 ```
 
-#Diversidade de hill
+#hill diversity
 
 ```{r}
 library(poppr)
@@ -516,16 +499,16 @@ meu_genind <- genind_obj
 mlg_tabela <- mlg.table(meu_genind, plot = FALSE)
 dados_para_inext <- as.list(as.data.frame(t(mlg_tabela)))
 resultado_inext <- iNEXT(
-  x = dados_para_inext,        # Seus dados de abundância
-  q = c(0, 1, 2),         # Números de Hill: riqueza, Shannon, Simpson
+  x = dados_para_inext,        
+  q = c(0, 1, 2),         
   datatype = "abundance",
   size = NULL,           
   endpoint = NULL,     
   knots = 40,           
   se = TRUE,            
   conf = 0.95,         
-  nboot = 50            
-)
+  nboot = 50)
+
 resultado_inext$iNextEst
 lista_de_dfs <- resultado_inext$iNextEst
 meu_dataframe_final <- bind_rows(lista_de_dfs, .id = "Populacao")
@@ -544,50 +527,42 @@ ggplot(meu_dataframe_final, aes(x = m, y = qD, color = Assemblage, fill = Assemb
   geom_line(aes(linetype = Method), linewidth = 1.2) +
   geom_ribbon(aes(ymin = qD.LCL, ymax = qD.UCL), alpha = 0.20, linetype = 0) +
   geom_point(data = ponto_de_juncao, aes(shape = Assemblage), size = 5, stroke = 1.2) +
- facet_wrap(
+  facet_wrap(
     ~ Order.q,
     scales = "fixed",
-    labeller = as_labeller(function(x) paste0("q = ", x))
-  ) +
- scale_shape_manual(
+    labeller = as_labeller(function(x) paste0("q = ", x))) +
+  scale_shape_manual(
     values = c("Triângulo Mineiro" = 16, "CentroSul" = 17),
     labels = c("Triângulo Mineiro" = "Triângulo Mineiro",
-               "CentroSul" = "South Central")
-  ) +
+               "CentroSul" = "South Central")) +
   scale_color_manual(
     values = c("Triângulo Mineiro" = "#ff4b33", "CentroSul" = "#305CDE"),
     labels = c("Triângulo Mineiro" = "Triângulo Mineiro",
-               "CentroSul" = "South Central")
-  ) +
+               "CentroSul" = "South Central")) +
   scale_fill_manual(values = c("Triângulo Mineiro" = "#ff4b33", "CentroSul" = "#305CDE")) +
   scale_linetype_manual(values = c("Rarefaction" = "solid", "Extrapolation" = "dotted")) +
   labs(y = "MLG diversity", x = "Number of individuals") +
   theme_few()+
-    theme(
-    legend.title = element_blank(),
-    legend.position = "bottom"   # <- move a legenda para baixo
-  )+
-guides(fill = "none") +
+  theme(legend.title = element_blank(),
+    legend.position = "bottom")+
+  guides(fill = "none") +
   scale_y_continuous(breaks = seq(0,80,10))+
   scale_x_continuous(breaks = seq(0,140,20), limits = c(0,140))+
-  theme(
-  strip.text = element_text(face = "bold")  
-)
+  theme(strip.text = element_text(face = "bold"))
 
-ggsave("diversity.png",  width = 10, height = 4)
+#ggsave("diversity.png",  width = 10, height = 4)
 
 
 out <- iNEXT(
-  x = dados_para_inext,        # Seus dados de abundância
-  q = c(0, 1, 2),         # Números de Hill: riqueza, Shannon, Simpson
-  datatype = "abundance",# Tipo de dado
-  size = NULL,           # Deixe NULL para calcular automaticamente
-  endpoint = NULL,       # OU defina até onde extrapolar (ex: 60)
-  knots = 40,            # Quantos pontos interpolados/extrapolados
-  se = TRUE,             # Calcular erro padrão
-  conf = 0.95,           # Intervalo de confiança
-  nboot = 50             # Número de bootstraps
-)
+  x = dados_para_inext,       
+  q = c(0, 1, 2),         
+  datatype = "abundance",
+  size = NULL,           
+  endpoint = NULL,       
+  knots = 40,            
+  se = TRUE,             
+  conf = 0.95,           
+  nboot = 50)
 
 ggiNEXT(out, type = 1, facet.var = "Order.q", color.var = "Assemblage") +
   scale_color_manual(values = c("Triângulo Mineiro" = "#ff4b33", "CentroSul" = "#305CDE")) +
@@ -618,12 +593,11 @@ library(poppr)
 library(ape)
 pop(genind_obj) <- grupos 
 imsn()
-mlgs <- mlg(genind_obj)  # retorna os MLGs únicos
+mlgs <- mlg(genind_obj)  
 mlgs
 mlgs_table <- mlg.table(genind_obj, plot = FALSE)
 colnames(mlgs_table) <- gsub("MLG\\.", "", colnames(mlgs_table))
 
-# Visualiza
 mlgs_table
 genclone_obj <- as.genclone(genind_obj)
 mlgs <- mlg(genclone_obj)
@@ -636,156 +610,9 @@ library(igraph)
 
 
 
-tabela_mlg <- mlg.table(genind_obj, plot = FALSE) # Usamos plot=FALSE para criar nosso próprio gráfico
+tabela_mlg <- mlg.table(genind_obj, plot = FALSE) 
 
-mlg.crosspop(genind_obj, bar = "pop", legend = FALSE) # legend=FALSE para não poluir o gráfico
+mlg.crosspop(genind_obj, bar = "pop", legend = FALSE) 
 title("Distribuição de MLGs por População (poppr)")
 
-```
-
-#Grupos por cultivar remover cultivar=na
-
-```{r}
-usflu.dna2 <- read.dna(file = 'seq_mona_joao.fasta', format = 'fasta')
-isolado_nomes <- labels(usflu.dna2)
-
-# Remover isolados específicos
-isolados_remover <- c("UFVPY528_Triticum", "UFVPY851_Triticum", "UFVPY698_Triticum")
-usflu.dna2 <- usflu.dna2[!isolado_nomes %in% isolados_remover, ]
-isolado_nomes <- labels(usflu.dna2)
-
-# Filtrar apenas isolados UFV e Triticum
-isolados_ufv <- grep("UFV", isolado_nomes, value = TRUE)
-ufv <- grep("Triticum", isolados_ufv, value = TRUE)
-
-# Extrair apenas a primeira parte do nome
-isolados_ufv_parte1 <- sub("_.*", "", ufv)
-
-# Filtrar isolados cuja coluna 'cultivar' **não é NA** na planilha
-isolados_validos <- isolados_ufv_planilha %>%
-  filter(number %in% isolados_ufv_parte1 & !is.na(cultivar)) %>%
-  pull(number)
-
-# Filtrar sequências do FASTA
-sequencias_isolados <- usflu.dna2[ufv[isolados_ufv_parte1 %in% isolados_validos], ]
-
-# Converter para genind
-genind_obj <- DNAbin2genind(sequencias_isolados)
-
-
-#criar grupos
-grupos <- isolados_ufv_planilha %>%
-  filter(number %in% isolados_validos) %>%
-  arrange(match(number, isolados_validos)) %>%
-  pull(cultivar)
-
-#amova
-pop(genind_obj) <- grupos 
-
-amova_result <- poppr.amova(genind_obj, ~pop(genind_obj))
-
-# Visualizar os resultados
-amova_result
-
-```
-
-#dapc para cultivar
-
-```{r}
-library(dplyr)
-library(stringr)
-
-# Extrair nomes dos isolados do genlight
-inds <- indNames(genlight_filtrado)
-inds_limpos <- str_remove(inds, "_Triticum")
-
-# Filtrar planilha: só manter isolados presentes e com cultivar definido
-planilha_filtrada <- isolados_ufv_planilha %>%
-  filter(number %in% inds_limpos & !is.na(cultivar)) %>%
-  arrange(match(number, inds_limpos))
-
-# Atualizar o genlight filtrado para remover os NAs
-genlight_filtrado <- genlight_filtrado[inds_limpos %in% planilha_filtrada$number, ]
-
-# Criar vetor de grupos (exemplo com plant_tissue)
-grupos <- planilha_filtrada$cultivar
-pop(genlight_filtrado) <- grupos
-
-# Conferir distribuição dos grupos
-table(pop(genlight_filtrado))
-
-# DataFrame com isolados + grupo
-tb_grupos <- data.frame(
-  isolado = planilha_filtrada$number,
-  grupo   = grupos
-)
-
-tb_grupos
-
-
-names(genlight_filtrado)
-genlight_filtrado
-grp <- find.clusters(genlight_filtrado, max.n.clust=20)
-
-
-
-t <- find.clusters(genlight_filtrado, 
-                   max.n.clust = 10, 
-                   n.pca = 20,    # número de PCs escolhido pelo xvalDapc
-                   choose = TRUE, 
-                   n.clust = 3)   # ou outro número de clusters desejado
-
-# --- Passo 2: criar DAPC final ---
-dapc1 <- dapc(genlight_filtrado, 
-              t$grp, 
-              n.pca = 13,       # usar o número ótimo de PCs
-              n.da = length(unique(t$grp)) - 1,
-              var.contr = TRUE, 
-              scale = FALSE)
-
-# --- Passo 3: visualizar DAPC ---
-scatter(dapc1, 
-        ratio.pca = 0.3, 
-        bg = "white", 
-        legend = TRUE, 
-        pch = 20, 
-        cell = 4, 
-        cstar = 1, 
-        solid = 0.4, 
-        cex = 3, 
-        clab = 0, 
-        clabel = FALSE, 
-        posi.leg = "bottomleft", 
-        scree.pca = TRUE,
-        posi.pca = "topleft", 
-        cleg = 1, 
-        xax = 1, 
-        yax = 2, 
-        inset.solid = 0.4
-)
-
- 
-grupos_atribuídos <- dapc1$grp
-
-# Transformar em data.frame com o nome dos isolados
-tb_grupos <- data.frame(
-  isolado = rownames(dapc1$ind.coord),  
-  grupo = grupos_atribuídos
-)
-
-# Limpar o sufixo "_Triticum" se necessário
-tb_grupos$isolado <- gsub("_Triticum", "", tb_grupos$isolado)
-
-# Visualizar
-head(tb_grupos)
-
-
-tb_grupos_completo <- left_join(
-  tb_grupos,
-  isolados_ufv_planilha %>% 
-    select(number, region, city, plant_tissue, cultivar,), 
-  by = c("isolado" = "number"))
-
-# Visualizar o resultado
-head(tb_grupos_completo)
 ```
