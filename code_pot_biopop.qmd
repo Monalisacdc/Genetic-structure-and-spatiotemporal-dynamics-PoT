@@ -16,32 +16,31 @@ library(tidyverse)
 library(dplyr)
 ```
 
-#Genind obj Selecionei isolados UFV que foram positivos para pot e confirmado pelo trabalho do joao
+#From the Genind obj, I selected the UFV isolates that tested positive for PoT and were confirmed in joao studys
 
 ```{r}
 library(ape)
 
-# Ler o arquivo FASTA
+#Read the fasta file
 usflu.dna2 <- read.dna(file = 'seq_mona_joao.fasta', format = 'fasta')
 isolado_nomes <- labels(usflu.dna2)
 
 
-
-
-#Remover isolados que sao Pou ou que tem NA
+#Remove isolates that are ‘Pou’ or that have NA values
 isolados_remover <- c("UFVPY528_Triticum", "UFVPY851_Triticum", "UFVPY698_Triticum")
 indices_remover <- which(isolado_nomes %in% isolados_remover)
 
-# Remover os isolados do objeto usflu.dna2
+#Remove the isolates from the object usflu.dna2
 usflu.dna2 <- usflu.dna2[-indices_remover, ]
-# Extrair os nomes dos isolados
+
+# Extract the names of the isolates
 isolado_nomes <- labels(usflu.dna2)
 print(isolado_nomes)
 
-# Filtrar os isolados que contêm "UFV"
+# Filter the isolates that contain ‘UFV’
 isolados_ufv <- grep("UFV", isolado_nomes, value = TRUE)
 ufv_triticum <- grep("Triticum", isolados_ufv, value = TRUE)
-# Adicionar as exceções
+# Add the exceptions
 excecoes <- c("UFVPY183_Eleusine", "UFVPY578_Rhynchelytrum")
 
 isolados_selecionados <- c(ufv_triticum, excecoes)
@@ -61,12 +60,13 @@ write.FASTA(sequencias_isolados, file = "sequencias_isolados.fasta")
 ```{r}
 mlg_table <- mlg.table(genind_obj, plot = FALSE)
 
-
-# Atribuir MLG a cada isolado
+# Assign an MLG to each isolate
 mlg_id <- mlg.id(genind_obj)
 ```
 
-#planilha informacoes
+#Spreadsheet with information of the selected isolates
+
+e.g., part of the plant collected and region
 
 ```{r}
 library(gsheet)
@@ -183,7 +183,9 @@ ggsave("mapa_mg.png", plot = mapa_final, width = 8, height = 6, dpi = 1000)
 
 ```
 
-#PCA Criando glight objeto
+#PCA
+
+Criando glight objeto
 
 ```{r}
 library(adegenet)
@@ -221,7 +223,7 @@ isolados_ufv_parte1 <- sub("_.*", "", indNames(genlight_filtrado))
 
 ```{r}
 grupos <- isolados_ufv_planilha %>%
-  pull(region)
+  dplyr::pull(region)
 pop(genlight_filtrado) <- grupos
 table(pop(genlight_filtrado))
 ```
@@ -296,9 +298,8 @@ grupos_atribuídos <- dapc1$grp
 
 # Transformar em data.frame com o nome dos isolados
 tb_grupos <- data.frame(
-  isolado = rownames(dapc1$ind.coord),  # nomes dos indivíduos
-  grupo = grupos_atribuídos
-)
+  isolado = rownames(dapc1$ind.coord),  
+  grupo = grupos_atribuídos)
 
 # Limpar o sufixo "_Triticum" se necessário
 tb_grupos$isolado <- gsub("_Triticum", "", tb_grupos$isolado)
@@ -768,7 +769,7 @@ grupos_atribuídos <- dapc1$grp
 
 # Transformar em data.frame com o nome dos isolados
 tb_grupos <- data.frame(
-  isolado = rownames(dapc1$ind.coord),  # nomes dos indivíduos
+  isolado = rownames(dapc1$ind.coord),  
   grupo = grupos_atribuídos
 )
 
